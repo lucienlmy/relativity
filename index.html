@@ -21,8 +21,8 @@
 </header>
 
 <nav class="hud" id="tools">
-  <button type="button" id="open-help">Field guide (Help) <kbd>H</kbd></button>
-  <button type="button" id="open-panel">Settings <kbd>Tab</kbd></button>
+  <button type="button" id="open-help">Field guide <span class="no-touch">(Help) <kbd>H</kbd></span></button>
+  <button type="button" id="open-panel">Settings <kbd class="no-touch">Tab</kbd></button>
 </nav>
 
 <div class="hud" id="instruments">
@@ -80,6 +80,15 @@
   </span>
 </p>
 
+<div class="hud" id="touchpad">
+  <div id="stick" aria-hidden="true"><div id="stick-knob"></div></div>
+  <button type="button" id="touch-stop">Stop</button>
+  <div id="touch-actions">
+    <button type="button" id="touch-pause">Pause</button>
+    <button type="button" id="touch-reset">Reset</button>
+  </div>
+</div>
+
 <div id="overlay">
   <div class="card">
     <h2 id="overlay-title">Light is slow here</h2>
@@ -91,7 +100,8 @@
       also becomes apparent, with objects in front of you blueshifted, objects behind you
       redshifted, and transverse Doppler effects visible on objects in motion.
     </p>
-    <p class="cue">Click to look around</p>
+    <p class="cue no-touch">Click to look around</p>
+    <p class="cue touch-only">Drag to look &middot; Pinch to zoom<br>Tap to begin</p>
   </div>
 </div>
 
@@ -105,22 +115,22 @@
     <legend class="eyebrow">Effects</legend>
     <label class="check">
       <input type="checkbox" id="fx-delay" checked>
-      <span>Light-travel delay <kbd>L</kbd>
+      <span>Light-travel delay <kbd class="no-touch">L</kbd>
         <small>You see each object where and when its light left it.</small></span>
     </label>
     <label class="check">
       <input type="checkbox" id="fx-aberr" checked>
-      <span>Aberration &amp; contraction <kbd>G</kbd>
+      <span>Aberration &amp; contraction <kbd class="no-touch">G</kbd>
         <small>The Lorentz boost of apparent position.</small></span>
     </label>
     <label class="check">
       <input type="checkbox" id="fx-doppler" checked>
-      <span>Doppler color <kbd>C</kbd>
+      <span>Doppler color <kbd class="no-touch">C</kbd>
         <small>Spectra blueshifted and redshifted according to motion.</small></span>
     </label>
     <label class="check">
       <input type="checkbox" id="fx-beam" checked>
-      <span>Relativistic beaming <kbd>B</kbd>
+      <span>Relativistic beaming <kbd class="no-touch">B</kbd>
         <small>Light piles up ahead of you and thins out behind.</small></span>
     </label>
   </fieldset>
@@ -183,7 +193,15 @@
   </p>
 
   <h3>Controls</h3>
-  <div class="keys">
+  <div class="keys touch-only">
+    <div class="keyrow"><kbd>Drag</kbd><span>look around</span></div>
+    <div class="keyrow"><kbd>Pinch</kbd><span>zoom</span></div>
+    <div class="keyrow"><kbd>Joystick</kbd><span>accelerate, in any direction</span></div>
+    <div class="keyrow"><kbd>Stop</kbd><span>come to rest</span></div>
+    <div class="keyrow"><kbd>Pause</kbd><span>pause the world</span></div>
+    <div class="keyrow"><kbd>Reset</kbd><span>return to start</span></div>
+  </div>
+  <div class="keys no-touch">
     <div class="keyrow"><kbd>W A S D</kbd><span>accelerate</span></div>
     <div class="keyrow"><kbd>&uarr; &darr; &larr; &rarr;</kbd><span>accelerate</span></div>
     <div class="keyrow"><kbd>Mouse</kbd><span>look around</span></div>
@@ -199,22 +217,23 @@
   <p>
     Play around with what effect causes which phenomenon to be observed.
   </p>
+  <p class="touch-only">Each of these can be switched on or off in Settings:</p>
   <div class="keys">
-    <div class="keyrow"><kbd>L</kbd><span>light-travel delay</span></div>
-    <div class="keyrow"><kbd>G</kbd><span>aberration &amp; contraction</span></div>
-    <div class="keyrow"><kbd>C</kbd><span>Doppler color</span></div>
-    <div class="keyrow"><kbd>B</kbd><span>relativistic beaming</span></div>
+    <div class="keyrow"><kbd class="no-touch">L</kbd><span>light-travel delay</span></div>
+    <div class="keyrow"><kbd class="no-touch">G</kbd><span>aberration &amp; contraction</span></div>
+    <div class="keyrow"><kbd class="no-touch">C</kbd><span>Doppler color</span></div>
+    <div class="keyrow"><kbd class="no-touch">B</kbd><span>relativistic beaming</span></div>
   </div>
 
   <h3>Things to try</h3>
   <ul>
     <li>
-      Accelerate by pressing the Up arrow. Your field of view begins to condense
+      Accelerate by <span class="no-touch">pressing the Up arrow</span><span class="touch-only">pushing the joystick up</span>. Your field of view begins to condense
       in the direction you are traveling, and becomes blueshifted. If you look
-      behind you by using your mouse to turn, that field of view is redshifted
+      behind you by <span class="no-touch">using your mouse</span><span class="touch-only">dragging</span> to turn, that field of view is redshifted
       and stretched out. This is <b>relativistic aberration</b>. Also observe the timers
 	    labeled "Your watch" and "World clock", and see <b>time dilation</b> in effect.
-      Press Space to stop any motion, and observe how the field of view returns to normal.
+      <span class="no-touch">Press Space</span><span class="touch-only">Tap Stop</span> to stop any motion, and observe how the field of view returns to normal.
     </li>
     <li>
       The <b>lamp posts</b> all flash once per second of world time. Move toward a lamp

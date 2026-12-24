@@ -164,6 +164,11 @@ with:
 The various relativistic effects can be turned on or off with these keys: `L` light-travel delay, `G` aberration and
 contraction, `C` Doppler color, `B` relativistic beaming.
 
+On phones and tablets, drag to look around and pinch to zoom. The joystick in the lower left
+accelerates in the direction you push it, harder the further you push. `Stop` brings you to
+rest, and `Pause` and `Reset` work like `P` and `R`. These controls also appear on the first
+touch if the device has both a mouse and a touchscreen.
+
 ## Layout
 
 ```

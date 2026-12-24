@@ -679,6 +679,134 @@ legend { padding: 0 0 8px; }
   #galilean { bottom: 16px; }
 }
 
+/* ------------------------------------------------------------- touch ------ */
+
+/* app.js puts .is-touch on the body for phones and tablets. */
+body:not(.is-touch) .touch-only, .is-touch .no-touch { display: none; }
+
+#view, #overlay { touch-action: none; }
+#panel, #help { touch-action: pan-y; }   /* scroll, but no page zoom */
+button { touch-action: manipulation; }
+
+.is-touch {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+#touchpad { display: none; }
+
+.is-touch #touchpad {
+  left: var(--pad);
+  right: var(--pad);
+  bottom: var(--pad);
+  display: flex;
+  align-items: flex-end;
+  gap: 14px;
+}
+
+#stick, #touchpad button {
+  pointer-events: auto;
+  touch-action: none;
+  background: var(--panel);
+  border: 1px solid var(--edge-bright);
+}
+
+#stick {
+  width: 128px;
+  height: 128px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+}
+
+#stick-knob {
+  width: 54px;
+  height: 54px;
+  border-radius: 50%;
+  background: rgba(231, 236, 243, 0.3);
+  border: 1px solid rgba(231, 236, 243, 0.55);
+}
+
+#stick.is-held { border-color: var(--accent); }
+#stick.is-held #stick-knob { background: var(--accent); }
+
+#touchpad button {
+  font-family: var(--label);
+  font-weight: 600;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+#touchpad button:active { border-color: var(--accent); color: var(--accent); }
+
+#touch-stop {
+  width: 64px;
+  height: 64px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+#touch-actions {
+  margin-left: auto;
+  display: grid;
+  gap: 8px;
+}
+
+#touch-actions button {
+  min-width: 80px;
+  min-height: 44px;
+  border-radius: var(--radius);
+}
+
+/* The joystick takes the lower corner, so the instruments move to the top. */
+.is-touch #hint { display: none; }
+.is-touch #masthead h1 { font-size: 20px; line-height: 36px; }
+.is-touch #masthead p { display: none; }
+.is-touch #tools button { font-size: 11px; min-height: 36px; }
+.is-touch #instruments, .is-touch #clocks { top: 60px; bottom: auto; }
+.is-touch #instruments { width: 190px; gap: 6px; }
+.is-touch #kinematics, .is-touch #clocks { min-width: 0; padding: 9px 12px 10px; }
+.is-touch #kinematics .big { margin-bottom: 7px; }
+.is-touch #kinematics .big span:first-child { font-size: 26px; }
+.is-touch #gauge .caption { flex-wrap: wrap; }
+.is-touch #clocks { width: 150px; }
+.is-touch #kinematics dl, .is-touch #clocks dl { margin: 0; }
+.is-touch .clock { gap: 6px; }
+.is-touch .clock dt { letter-spacing: 0.08em; white-space: nowrap; }
+.is-touch .clock dd { font-size: 14px; }
+.is-touch #galilean { bottom: 160px; }
+.is-touch #paused { bottom: 184px; }
+
+.is-touch #panel { top: 60px; max-height: calc(100dvh - 60px - var(--pad)); }
+.is-touch #help { max-height: calc(100dvh - 2 * var(--pad)); }
+.is-touch .drawer-head button { font-size: 22px; min-width: 44px; min-height: 44px; margin: -10px -12px -10px 0; }
+.is-touch .check { padding: 8px 0; }
+.is-touch #overlay .card { margin: var(--pad); }
+
+/* Narrow phones: the two top panels share the width between them. */
+@media (max-width: 380px) {
+  .is-touch #masthead h1 { font-size: 17px; }
+  .is-touch #instruments { width: calc(54vw - 14px); }
+  .is-touch #clocks { width: calc(46vw - 22px); }
+  .is-touch #kinematics, .is-touch #clocks, .is-touch #gauge { padding: 8px; }
+  .is-touch #kinematics .big span:first-child { font-size: 20px; }
+  .is-touch .row { gap: 4px; }
+  .is-touch .row dt { letter-spacing: 0.03em; }
+  .is-touch .clock dt { letter-spacing: 0.03em; }
+  .is-touch .clock dd { font-size: 12px; }
+}
+
+/* A phone on its side: nothing sits between the joystick and the buttons. */
+@media (max-height: 500px) {
+  .is-touch #gauge { display: none; }
+  .is-touch #galilean { bottom: 16px; }
+  .is-touch #paused { bottom: 40px; }
+  .is-touch #overlay .card { max-width: 560px; padding: 16px 24px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition-duration: 0.01ms !important; }
 }

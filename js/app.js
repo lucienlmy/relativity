@@ -11,6 +11,7 @@
     vel: [0, 0, 0],
     yaw: SCENE.start.yaw,
     pitch: SCENE.start.pitch,
+    zoom: 1,                     // magnification relative to FOV_Y
     tWorld: 0,                   // clock of the world you are walking through
     tau: 0,                      // your own wristwatch
     fx: { delay: true, aberr: true, doppler: true, beam: true },
@@ -32,6 +33,13 @@
   const BRAKE_DECAY = 6.0;
   const BETA_MAX = 0.99999;
   const EYE_MIN = 0.6, EYE_MAX = 400;
+
+  const FOV_Y = 1.20;            // vertical field of view at zoom 1, in radians
+  const ZOOM_MIN = 0.6, ZOOM_MAX = 8;
+
+  const LOOK_MOUSE = 0.0022;     // radians per pixel
+  const LOOK_TOUCH = 0.0045;     // higher, because a swipe is limited by the screen
+  const STICK_DEAD = 0.15;       // fraction of the joystick's travel that is ignored
 
   const SUN = norm([-0.44, 0.62, 0.65]);
   const SKY = {
@@ -90,16 +98,123 @@
   // four go at once.
   const FX_KEYS = { KeyL: 'delay', KeyG: 'aberr', KeyC: 'doppler', KeyB: 'beam' };
 
+  // On-screen joystick deflection, each axis -1 to 1.
+  const stick = { fwd: 0, right: 0 };
+  let stopping = false;          // the Stop button brakes until fully at rest
+
   let canvas, glc, hud;
 
+  // Half the vertical field of view, as a tangent.
+  function viewTan() { return Math.tan(FOV_Y / 2) / S.zoom; }
+
+  // Dividing by zoom keeps the apparent drag speed the same when magnified.
+  function look(dx, dy, rate) {
+    S.yaw -= dx * rate / S.zoom;
+    S.pitch = Math.max(-1.45, Math.min(1.45, S.pitch - dy * rate / S.zoom));
+  }
+
+  function enableTouchUi() { document.body.classList.add('is-touch'); }
+
+  /* One finger on the scene looks around, two fingers zoom. */
+  function setupTouchLook() {
+    const touches = new Map();
+    const spread = () => {
+      const [a, b] = [...touches.values()];
+      return Math.hypot(a.x - b.x, a.y - b.y);
+    };
+
+    canvas.addEventListener('pointerdown', e => {
+      if (e.pointerType !== 'touch') return;
+      e.preventDefault();        // no emulated mouse events
+      if (touches.size < 2) touches.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    });
+    canvas.addEventListener('pointermove', e => {
+      const p = touches.get(e.pointerId);
+      if (!p) return;
+      const dx = e.clientX - p.x, dy = e.clientY - p.y;
+      const before = touches.size === 2 ? spread() : 0;
+      p.x = e.clientX;
+      p.y = e.clientY;
+      if (touches.size === 1) look(dx, dy, LOOK_TOUCH);
+      else if (before > 0) {
+        S.zoom = Math.max(ZOOM_MIN, Math.min(ZOOM_MAX, S.zoom * spread() / before));
+      }
+    });
+    const release = e => touches.delete(e.pointerId);
+    canvas.addEventListener('pointerup', release);
+    canvas.addEventListener('pointercancel', release);
+  }
+
+  function setupJoystick() {
+    const base = document.getElementById('stick');
+    const knob = document.getElementById('stick-knob');
+    let active = null;
+
+    const deflect = (x, y) => {  // x right, y down, within the unit circle
+      const m = Math.hypot(x, y);
+      const k = m > STICK_DEAD ? (m - STICK_DEAD) / (1 - STICK_DEAD) / m : 0;
+      stick.right = x * k;
+      stick.fwd = -y * k;
+    };
+    const track = e => {
+      const r = base.getBoundingClientRect();
+      const travel = (r.width - knob.offsetWidth) / 2;
+      let x = (e.clientX - r.left - r.width / 2) / travel;
+      let y = (e.clientY - r.top - r.height / 2) / travel;
+      const m = Math.max(1, Math.hypot(x, y));
+      x /= m;
+      y /= m;
+      knob.style.transform = 'translate(' + x * travel + 'px, ' + y * travel + 'px)';
+      deflect(x, y);
+    };
+    const release = () => {
+      active = null;
+      base.classList.remove('is-held');
+      knob.style.transform = '';
+      deflect(0, 0);
+    };
+
+    base.addEventListener('pointerdown', e => {
+      if (active !== null) return;
+      e.preventDefault();
+      active = e.pointerId;
+      base.setPointerCapture(active);
+      base.classList.add('is-held');
+      track(e);
+    });
+    base.addEventListener('pointermove', e => { if (e.pointerId === active) track(e); });
+    for (const type of ['pointerup', 'pointercancel']) {
+      base.addEventListener(type, e => { if (e.pointerId === active) release(); });
+    }
+    addEventListener('blur', release);
+
+    // Browsers send no click for a second simultaneous finger, so Stop acts on
+    // pointerdown to work while the other thumb is busy. Click covers keyboards.
+    const stop = document.getElementById('touch-stop');
+    const brake = () => { stopping = true; };
+    stop.addEventListener('pointerdown', brake);
+    stop.addEventListener('click', brake);
+    document.getElementById('touch-pause').addEventListener('click', togglePause);
+    document.getElementById('touch-reset').addEventListener('click', resetObserver);
+  }
+
   function setupInput() {
+    // Catches touchscreens on devices whose main pointer is a mouse.
+    let lastPointer = '';
+    addEventListener('pointerdown', e => {
+      lastPointer = e.pointerType;
+      if (lastPointer === 'touch') enableTouchUi();
+    }, true);
+    setupTouchLook();
+    setupJoystick();
+
     /* Getting in is deliberately NOT conditional on pointer lock succeeding.
      * Some browsers and embedding contexts refuse the lock, and tying the
      * overlay to it would leave you staring at an undismissable card. */
     const begin = () => {
       hud.overlay.classList.add('is-hidden');
       hud.hint.classList.remove('is-faded');
-      if (!document.pointerLockElement && canvas.requestPointerLock) {
+      if (lastPointer !== 'touch' && !document.pointerLockElement && canvas.requestPointerLock) {
         const req = canvas.requestPointerLock();
         if (req && req.catch) req.catch(() => {});   // fall back to drag-to-look
       }
@@ -140,13 +255,9 @@
       }
     });
 
-    const look = (dx, dy) => {
-      S.yaw -= dx * 0.0022;
-      S.pitch = Math.max(-1.45, Math.min(1.45, S.pitch - dy * 0.0022));
-    };
     addEventListener('mousemove', e => {
-      if (document.pointerLockElement === canvas) look(e.movementX, e.movementY);
-      else if (dragging) look(e.movementX || 0, e.movementY || 0);
+      if (document.pointerLockElement === canvas) look(e.movementX, e.movementY, LOOK_MOUSE);
+      else if (dragging) look(e.movementX || 0, e.movementY || 0, LOOK_MOUSE);
     });
     let dragging = false;
     canvas.addEventListener('mousedown', () => { dragging = true; });
@@ -158,6 +269,7 @@
     S.vel = [0, 0, 0];
     S.yaw = SCENE.start.yaw;
     S.pitch = SCENE.start.pitch;
+    S.zoom = 1;
     S.tWorld = 0;
     S.tau = 0;
   }
@@ -176,12 +288,15 @@
     if (keys.left) { d[0] -= rightH[0]; d[2] -= rightH[2]; }
     if (keys.up) d[1] += 1;
     if (keys.down) d[1] -= 1;
+    d[0] += fwdH[0] * stick.fwd + rightH[0] * stick.right;
+    d[2] += fwdH[2] * stick.fwd + rightH[2] * stick.right;
 
     const dl = len(d);
-    if (keys.brake) {
+    if (keys.brake || stopping) {
       S.vel = shedRapidity(S.vel, BRAKE_DECAY * dt, c);
+      if (len(S.vel) === 0) stopping = false;
     } else if (dl > 1e-6) {
-      const a = ACCEL * dt;
+      const a = ACCEL * dt * Math.min(1, dl);   // a part-way joystick pushes gently
       S.vel = addVelocity(S.vel, [d[0] / dl * a * c, d[1] / dl * a * c, d[2] / dl * a * c], c);
     }
     // No drag term: let go and you keep the velocity you built up. Space is
@@ -360,7 +475,7 @@
     resize();
     g.viewport(0, 0, canvas.width, canvas.height);
 
-    GL.perspective(R3.proj, 1.20, canvas.width / canvas.height, 0.05);
+    GL.perspective(R3.proj, 2 * Math.atan(viewTan()), canvas.width / canvas.height, 0.05);
 
     const cy = Math.cos(S.yaw), sy = Math.sin(S.yaw);
     const cp = Math.cos(S.pitch), sp = Math.sin(S.pitch);
@@ -443,7 +558,7 @@
   function adaptedExposure(kin, basis, dt) {
     let target = 1;
     if (S.eyeAdapt && S.fx.beam && kin.beta > 1e-6) {
-      const ty = Math.tan(0.60);
+      const ty = viewTan();
       const tx = ty * (canvas.width / Math.max(1, canvas.height));
       let logSum = 0, n = 0;
       for (let j = 0; j <= 5; j++) {
@@ -510,6 +625,7 @@
   function togglePause() {
     S.paused = !S.paused;
     hud.paused.classList.toggle('is-on', S.paused);
+    document.getElementById('touch-pause').textContent = S.paused ? 'Resume' : 'Pause';
   }
 
   function syncControls() {
@@ -652,6 +768,11 @@
       rapid: document.getElementById('v-rapid'),
       fps: document.getElementById('v-fps')
     };
+
+    if (matchMedia('(pointer: coarse)').matches) {
+      enableTouchUi();
+      hud.panel.classList.remove('is-open');   // it would cover most of a phone
+    }
 
     try {
       initGL();
